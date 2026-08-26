@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SkillBridge — Smart Skill Gap & Job Readiness Platform
 
 A production-oriented college-project baseline built with **ASP.NET Core MVC 8**, C#, EF Core 8, SQL Server, ASP.NET Core Identity, Bootstrap 5, JavaScript and Chart.js.
@@ -172,3 +173,6 @@ dotnet publish SkillBridge.Web/SkillBridge.Web.csproj -c Release -o publish
 ## Extending AI/ML safely
 
 Implement the existing interfaces in a separate service adapter and register it in `Program.cs`. Do not send resumes, answers or profiles to a third party without consent, minimization and an appropriate retention agreement. Keep deterministic scoring available as an explanation/fallback. Additional future ports can follow the same pattern for job-description extraction, skill recommendation and placement-readiness prediction.
+=======
+# ASP.NET-Project
+>>>>>>> e0a7e9a63304b9f5ce2719f90f71a6d5046c74c0
