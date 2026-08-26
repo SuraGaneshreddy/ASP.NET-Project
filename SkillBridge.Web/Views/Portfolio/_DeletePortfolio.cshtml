@@ -1,0 +1,2 @@
+@model (string type,int id)
+<form action="/Portfolio/Delete" method="post" class="float-end">@Html.AntiForgeryToken()<input type="hidden" name="type" value="@Model.type"><input type="hidden" name="id" value="@Model.id"><button class="btn btn-sm btn-link text-danger">Remove</button></form>

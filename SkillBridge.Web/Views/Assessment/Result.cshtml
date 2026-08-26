@@ -1,0 +1,2 @@
+@model SkillBridge.Web.Models.AssessmentResult
+@{ViewData["Title"]="Assessment result";}<div class="card p-5 text-center"><div class="score-ring mx-auto" style="--score:@Model.Percentage%"><strong>@Model.Percentage%</strong></div><h2 class="mt-4">@Model.Assessment.Title</h2><p class="text-muted">@Model.CorrectAnswers of @Model.TotalQuestions correct · @Model.Assessment.Skill.Name proficiency updated</p><div><a href="/Student/Dashboard" class="btn btn-primary">View updated readiness</a><a href="/Assessment" class="btn btn-outline-secondary">Take another</a></div></div>

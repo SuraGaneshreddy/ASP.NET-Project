@@ -1,0 +1,2 @@
+@model List<SkillBridge.Web.Models.Assessment>
+@{ViewData["Title"]="Skill assessments";}<div class="row g-3">@foreach(var a in Model){<div class="col-md-6 col-xl-4"><div class="card p-4 h-100"><span class="badge badge-soft align-self-start">@a.Skill.Name</span><h4 class="mt-3">@a.Title</h4><div class="text-muted mb-4">@a.Difficulty · @a.TimeLimitMinutes minutes</div><a href="/Assessment/Take/@a.Id" class="btn btn-primary mt-auto">Start assessment</a></div></div>}</div><a href="/Assessment/History" class="btn btn-link mt-3">View assessment history</a>

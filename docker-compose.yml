@@ -1,0 +1,25 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "ChangeThis_StrongPassword123!"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'ChangeThis_StrongPassword123!' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    volumes: ["sql-data:/var/opt/mssql"]
+  web:
+    build: .
+    ports: ["8080:8080"]
+    depends_on:
+      sqlserver: { condition: service_healthy }
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=SkillBridge;User Id=sa;Password=ChangeThis_StrongPassword123!;TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      SeedDemoData: "true"
+    volumes: ["resume-data:/app/App_Data/resumes"]
+volumes:
+  sql-data:
+  resume-data:

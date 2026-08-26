@@ -1,0 +1,17 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SkillBridge.Web.Data;
+using SkillBridge.Web.Models;
+using SkillBridge.Web.Services;
+using SkillBridge.Web.ViewModels;
+namespace SkillBridge.Web.Controllers;
+[Authorize(Roles=Roles.Student)] public class AssessmentController(ApplicationDbContext db,UserManager<ApplicationUser> users,IReadinessService readiness):Controller {
+ async Task<Student> Student()=>await db.Students.FirstAsync(x=>x.UserId==users.GetUserId(User));
+ public async Task<IActionResult> Index()=>View(await db.Assessments.Include(x=>x.Skill).Where(x=>x.IsPublished).ToListAsync());
+ public async Task<IActionResult> Take(int id){var a=await db.Assessments.AsNoTracking().Include(x=>x.Questions).ThenInclude(x=>x.Options).FirstOrDefaultAsync(x=>x.Id==id&&x.IsPublished);if(a is null)return NotFound();return View(new AssessmentTakeVm{AssessmentId=a.Id,Title=a.Title,TimeLimitMinutes=a.TimeLimitMinutes,StartedAtUtc=DateTime.UtcNow,Questions=a.Questions.Select(q=>new QuestionTakeVm{QuestionId=q.Id,Text=q.Text,Options=q.Options.Select(o=>new OptionVm(o.Id,o.Text)).ToList()}).ToList()});}
+ [HttpPost,ValidateAntiForgeryToken] public async Task<IActionResult> Submit(AssessmentTakeVm vm){var a=await db.Assessments.Include(x=>x.Questions).ThenInclude(x=>x.Options).FirstOrDefaultAsync(x=>x.Id==vm.AssessmentId&&x.IsPublished);if(a is null)return NotFound();if(DateTime.UtcNow-vm.StartedAtUtc>TimeSpan.FromMinutes(a.TimeLimitMinutes+1))ModelState.AddModelError("","Time limit exceeded; answers were scored at submission.");var student=await Student();var submitted=vm.Questions.ToDictionary(x=>x.QuestionId,x=>x.SelectedOptionId);var answers=a.Questions.Select(q=>{var selected=submitted.GetValueOrDefault(q.Id);return new StudentAnswer{QuestionId=q.Id,SelectedOptionId=selected,IsCorrect=q.Options.Any(o=>o.Id==selected&&o.IsCorrect)};}).ToList();var correct=answers.Count(x=>x.IsCorrect);var pct=a.Questions.Count==0?0:Math.Round(correct*100m/a.Questions.Count,1);var result=new AssessmentResult{StudentId=student.Id,AssessmentId=a.Id,StartedAt=vm.StartedAtUtc,CompletedAt=DateTime.UtcNow,CorrectAnswers=correct,TotalQuestions=a.Questions.Count,Percentage=pct,Answers=answers};db.Add(result);var ss=await db.StudentSkills.FindAsync(student.Id,a.SkillId);var level=pct<50?ProficiencyLevel.Beginner:pct<75?ProficiencyLevel.Intermediate:pct<90?ProficiencyLevel.Advanced:ProficiencyLevel.Expert;if(ss is null)db.Add(new StudentSkill{StudentId=student.Id,SkillId=a.SkillId,Proficiency=pct,Level=level,IsVerified=true});else{ss.Proficiency=Math.Round(ss.IsVerified?ss.Proficiency*.3m+pct*.7m:pct,1);ss.Level=level;ss.IsVerified=true;ss.LastEvaluatedAt=DateTime.UtcNow;}await db.SaveChangesAsync();await readiness.CalculateAsync(student.Id,true);return RedirectToAction(nameof(Result),new{id=result.Id});}
+ public async Task<IActionResult> Result(int id){var s=await Student();var r=await db.AssessmentResults.Include(x=>x.Assessment).ThenInclude(x=>x.Skill).FirstOrDefaultAsync(x=>x.Id==id&&x.StudentId==s.Id);return r is null?NotFound():View(r);}
+ public async Task<IActionResult> History(){var s=await Student();return View(await db.AssessmentResults.Include(x=>x.Assessment).ThenInclude(x=>x.Skill).Where(x=>x.StudentId==s.Id).OrderByDescending(x=>x.CompletedAt).ToListAsync());}
+}
